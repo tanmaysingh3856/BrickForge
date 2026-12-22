@@ -1,0 +1,143 @@
+// This is your Prisma schema file.
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---- Users ----
+
+model User {
+  id         String   @id @default(uuid())
+  email      String   @unique
+  password   String
+  plan       Plan     @default(FREE)
+  name       String?
+  username   String?  @unique
+  avatarUrl  String?  @map("avatar_url")
+  bio        String?
+  websiteUrl String?  @map("website_url")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  projects Project[]
+
+  @@map("users")
+}
+
+enum Plan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+// ---- Projects ----
+
+model Project {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  name        String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoints Endpoint[]
+
+  @@map("projects")
+}
+
+// ---- Endpoints ----
+
+model Endpoint {
+  id        String     @id @default(uuid())
+  projectId String     @map("project_id")
+  method    HttpMethod @default(GET)
+  route     String
+  version   Int        @default(1)
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  bricks      Brick[]
+  simulations Simulation[]
+
+  @@map("endpoints")
+}
+
+enum HttpMethod {
+  GET
+  POST
+  PUT
+  PATCH
+  DELETE
+}
+
+// ---- Bricks ----
+
+model Brick {
+  id            String    @id @default(uuid())
+  endpointId    String    @map("endpoint_id")
+  type          BrickType
+  orderIndex    Int       @default(0) @map("order_index")
+  intent        String    @default("")
+  inputSchema   Json      @default("{}") @map("input_schema")
+  outputSchema  Json      @default("{}") @map("output_schema")
+  aiPrompt      String    @default("") @map("ai_prompt")
+  generatedCode String?   @map("generated_code")
+  isLocked      Boolean   @default(false) @map("is_locked")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  endpoint Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  codeVersions BrickCodeVersion[]
+
+  @@map("bricks")
+}
+
+// ---- Brick Code Versions (for AI compare) ----
+
+model BrickCodeVersion {
+  id        String   @id @default(uuid())
+  brickId   String   @map("brick_id")
+  version   Int
+  code      String
+  aiPrompt  String   @default("") @map("ai_prompt")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  brick Brick @relation(fields: [brickId], references: [id], onDelete: Cascade)
+
+  @@unique([brickId, version])
+  @@map("brick_code_versions")
+}
+
+enum BrickType {
+  DB
+  AUTH
+  SERVICE
+  LOGIC
+  NOTIFICATION
+}
+
+// ---- Simulations ----
+
+model Simulation {
+  id              String   @id @default(uuid())
+  endpointId      String   @map("endpoint_id")
+  requestPayload  Json     @map("request_payload")
+  responsePayload Json     @map("response_payload")
+  logs            Json     @default("[]")
+  success         Boolean  @default(false)
+  totalDurationMs Int      @default(0) @map("total_duration_ms")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  endpoint Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  @@map("simulations")
+}

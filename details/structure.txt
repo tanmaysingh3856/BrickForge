@@ -1,0 +1,391 @@
+Below is a **production-ready full-stack architecture structure** for **BrickForge**, optimized for scalability, AI isolation, and modular API assembly.
+
+This is structured for:
+
+* Clean domain separation
+* AI execution isolation
+* Extensible brick system
+* Multi-framework export support
+* Future team collaboration
+
+---
+
+# 🧱 BrickForge – Full Stack Architecture Structure
+
+---
+
+# 1️⃣ High-Level Architecture
+
+```
+Frontend (React App)
+        ↓
+Backend API (Node/Express)
+        ↓
+Core Engine (Brick Runtime + Assembler)
+        ↓
+AI Service Layer
+        ↓
+Database (PostgreSQL)
+        ↓
+Redis (Cache + Job Queue)
+```
+
+Optional:
+
+```
+Async Worker (AI generation, export packaging)
+Object Storage (Exports, logs)
+```
+
+---
+
+# 2️⃣ Monorepo Structure (Recommended)
+
+Use **Turborepo / Nx / PNPM workspace**
+
+```
+brickforge/
+│
+├── apps/
+│   ├── web/                 → React frontend
+│   ├── api/                 → Main backend API
+│   └── worker/              → Async AI & export jobs
+│
+├── packages/
+│   ├── brick-engine/        → Core brick runtime logic
+│   ├── ai-engine/           → Prompt builder & LLM interface
+│   ├── schema-validator/    → Zod/JSON schema utilities
+│   ├── exporter/            → Express/FastAPI generators
+│   ├── types/               → Shared TypeScript types
+│   └── ui-components/       → Shared UI components
+│
+├── prisma/                  → DB schema
+├── docker/
+├── .env
+└── turbo.json
+```
+
+---
+
+# 3️⃣ Frontend Architecture (React + TypeScript)
+
+## Tech Stack
+
+* React
+* TypeScript
+* Zustand (state)
+* React Flow (visual graph)
+* ShadCN / Tailwind
+* React Query
+* Zod (schema validation)
+
+---
+
+## Frontend Folder Structure
+
+```
+apps/web/src/
+│
+├── app/
+│   ├── dashboard/
+│   ├── endpoints/
+│   │   └── [id]/
+│   │       ├── editor.tsx
+│   │       ├── simulator.tsx
+│   │       └── settings.tsx
+│   └── layout.tsx
+│
+├── components/
+│   ├── brick/
+│   │   ├── BrickCard.tsx
+│   │   ├── BrickConfigPanel.tsx
+│   │   └── BrickLogs.tsx
+│   ├── canvas/
+│   ├── simulator/
+│   └── common/
+│
+├── hooks/
+├── services/
+│   ├── api.ts
+│   └── brickService.ts
+│
+├── store/
+│   ├── useEditorStore.ts
+│   └── useSimulationStore.ts
+│
+├── types/
+└── utils/
+```
+
+---
+
+# 4️⃣ Backend Architecture (Node.js + Express)
+
+## Tech Stack
+
+* Express
+* Prisma ORM
+* PostgreSQL
+* Redis
+* BullMQ (job queue)
+* Zod
+* OpenAI/Claude SDK abstraction
+
+---
+
+## Backend Folder Structure
+
+```
+apps/api/src/
+│
+├── modules/
+│   ├── auth/
+│   ├── users/
+│   ├── endpoints/
+│   ├── bricks/
+│   ├── generation/
+│   ├── simulation/
+│   └── export/
+│
+├── core/
+│   ├── brick-runner.ts
+│   ├── execution-context.ts
+│   ├── chain-validator.ts
+│   └── error-handler.ts
+│
+├── services/
+│   ├── ai.service.ts
+│   ├── export.service.ts
+│   └── simulation.service.ts
+│
+├── middleware/
+├── routes.ts
+├── server.ts
+└── config/
+```
+
+---
+
+# 5️⃣ Brick Engine (Core Runtime Logic)
+
+This is the heart of the system.
+
+## Responsibilities
+
+* Validate brick chaining
+* Enforce input/output schema
+* Execute bricks sequentially
+* Inject shared execution context
+* Capture logs
+
+---
+
+## Execution Model
+
+```
+ExecutionContext {
+  request,
+  response,
+  state,
+  logs,
+  errors
+}
+```
+
+Each brick:
+
+```
+interface Brick {
+  id: string
+  type: BrickType
+  inputSchema: JSONSchema
+  outputSchema: JSONSchema
+  execute(context: ExecutionContext): Promise<void>
+}
+```
+
+---
+
+# 6️⃣ AI Engine Structure
+
+## Responsibilities
+
+* Build structured prompts
+* Inject limited context
+* Enforce JSON response format
+* Validate output
+* Return clean TS/JS code
+
+---
+
+## Prompt Isolation Strategy
+
+Each brick receives:
+
+```
+{
+  task: string
+  inputSchema: object
+  outputSchema: object
+  dbSchema?: object
+  constraints: string[]
+}
+```
+
+No cross-brick context allowed.
+
+---
+
+# 7️⃣ Database Schema (High-Level)
+
+## Core Tables
+
+### users
+
+* id
+* email
+* password
+* plan
+* created_at
+
+### projects
+
+* id
+* user_id
+* name
+* created_at
+
+### endpoints
+
+* id
+* project_id
+* method
+* route
+* version
+* created_at
+
+### bricks
+
+* id
+* endpoint_id
+* type
+* order_index
+* input_schema
+* output_schema
+* ai_prompt
+* generated_code
+* created_at
+
+### simulations
+
+* id
+* endpoint_id
+* request_payload
+* response_payload
+* logs
+
+---
+
+# 8️⃣ Worker Service (Async Processing)
+
+Handles:
+
+* AI generation
+* Regeneration
+* Export packaging
+* Large simulation runs
+
+Structure:
+
+```
+apps/worker/src/
+├── jobs/
+│   ├── generateBrick.job.ts
+│   ├── exportEndpoint.job.ts
+│   └── simulateEndpoint.job.ts
+├── queue.ts
+└── worker.ts
+```
+
+---
+
+# 9️⃣ Export System
+
+## Express Export Structure
+
+```
+generated-api/
+├── routes/
+├── controllers/
+├── services/
+├── middleware/
+├── prisma/
+├── package.json
+└── openapi.yaml
+```
+
+Future:
+
+* FastAPI generator
+* NestJS generator
+
+---
+
+# 🔟 Deployment Architecture
+
+## MVP Deployment
+
+* Frontend → Vercel
+* Backend → Railway / Render
+* PostgreSQL → Supabase
+* Redis → Upstash
+* Worker → Same backend cluster
+
+---
+
+## Production-Ready Architecture
+
+```
+Load Balancer
+    ↓
+API Cluster (Horizontal Scaling)
+    ↓
+Worker Cluster
+    ↓
+PostgreSQL (Primary + Replica)
+    ↓
+Redis
+    ↓
+Object Storage (S3)
+```
+
+---
+
+# 11️⃣ Security Architecture
+
+* Per-user prompt isolation
+* Rate limiting
+* API key encryption
+* Sandboxed code generation
+* Strict schema validation before execution
+
+---
+
+# 12️⃣ Scaling Strategy
+
+| Stage      | Strategy                   |
+| ---------- | -------------------------- |
+| Early      | Single API instance        |
+| Growth     | Add Redis queue + workers  |
+| Scale      | Horizontal API scaling     |
+| Enterprise | Multi-tenant DB separation |
+
+---
+
+# 13️⃣ Future Extensibility
+
+* Plugin-based brick system
+* Custom brick marketplace
+* GitHub PR export
+* CLI tool
+* Self-hosted enterprise mode
